@@ -1,0 +1,8 @@
+/bin/
+.env
+.env.*
+config.yaml
+config.json
+config.toml
+coverage.out
+*.test

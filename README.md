@@ -1,0 +1,231 @@
+# cmcli
+
+Classmethod Members API (CMAPI v2) の CLI です。
+[go-cmapi](https://github.com/digglife/go-cmapi) を使用し、同梱仕様の
+**regular API 全188操作**にアクセスできます。公式ツールではありません。
+Go **1.24 以上**が必要です。
+
+## インストール
+
+`cmcli` と依存ライブラリ `go-cmapi` は両方プライベートリポジトリです。
+両リポジトリへのアクセス権とGitHubのGit認証が必要です。
+SSHキーまたは `gh auth setup-git` 等で認証を設定してください。
+トークンをGit URLに埋め込まないでください。
+
+```sh
+GOPRIVATE='github.com/digglife/*' go install github.com/digglife/cmcli/cmd/cmcli@main
+```
+
+既存の `GOPRIVATE` がある場合は上書きせず対象パターンを追加してください。
+`cmcli` は `$GOBIN` または `$(go env GOPATH)/bin` にインストールされます。
+
+ソースからのビルド:
+
+```sh
+git clone git@github.com:digglife/cmcli.git
+cd cmcli
+GOPRIVATE='github.com/digglife/*' make build
+./bin/cmcli --help
+```
+
+## 認証
+
+APIキーは **`CMAPI_API_KEY` 環境変数からのみ**読み込みます。
+コマンドラインのフラグや設定ファイルにはAPIキーを保存しません。
+例として、対話シェルから履歴にキーを残さず設定する場合:
+
+```sh
+read -r -s -p 'CMAPI API key: ' CMAPI_API_KEY; printf '\n'
+export CMAPI_API_KEY
+cmcli me
+```
+
+APIキーは Classmethod ID ユーザーごとに発行され、そのユーザーの権限で動作します。
+権限のないAPIはエラーになります。Swagger UIのBasic認証用ユーザー名・パスワードは
+APIキーではありません。本ツールはそれらの認証情報を含まず、実行時にSwaggerに接続しません。
+環境変数も同一ユーザーのプロセスから参照される可能性があるため、安全な実行環境で使用してください。
+
+## よく使うコマンド
+
+```sh
+cmcli me
+cmcli orgs list --output table
+cmcli orgs get --org 123
+cmcli projects list --org 123 --q 'production'
+cmcli projects get --org 123 --project 456
+cmcli accounts list --org 123
+cmcli accounts get --org 123 --project 456 --account 123456789012
+cmcli users list --org 123
+cmcli invoices list --org 123
+cmcli invoices download --org 123 --invoice INVOICE-ID --file invoice.pdf
+cmcli events list --org 123
+cmcli billings monthly --org 123 --month 2026-11
+cmcli billings summary --org 123 --month 2026-11
+cmcli invitations list --org 123
+```
+
+月等の値はAPI仕様に記載された形式で指定してください。
+`cmcli COMMAND --help` にパラメータの説明を表示します。
+パスパラメータには `--org`、`--project`、`--account`、`--invoice`、`--user`、
+`--event` 等の短い名前を使用します。クエリパラメータは kebab-case です。
+配列パラメータはフラグを繰り返します:
+
+```sh
+cmcli projects list --org 123 --project-id 456 --project-id 789
+```
+
+## ページング
+
+```sh
+cmcli orgs list --page 2 --size 50
+cmcli orgs list --all --size 50
+cmcli projects list --org 123 --all --output table
+```
+
+ページ番号は1から始まります。`--all` は開始ページ（未指定なら1）から
+`page.totalPages` まで取得し、JSONでは次の形式でまとめて出力します:
+
+```json
+{"content": [], "pagesFetched": 3}
+```
+
+デフォルトで最大1000ページです。`--max-pages` で変更できます。
+上限超過、途中のAPI失敗、不正なページメタデータの場合はエラーになり、
+途中までの結果をstdoutやファイルに書き込みません。APIのページングは
+スナップショットではないため、取得中のデータ変更による重複・欠落は防げません。
+`--all` はcatalogに `page` パラメータのあるGET操作に限定されます。
+
+## 全188操作へのアクセス
+
+```sh
+cmcli operations list --output table
+cmcli operations list --method GET --search invoice
+cmcli operations describe updateProjectName
+
+cmcli call getOrganization --path organizationId=123
+cmcli call listProjects --path organizationId=123 --query page=2 --query size=50
+cmcli call downloadInvoice --path organizationId=123 --path invoiceId=INVOICE-ID --file invoice.pdf
+```
+
+`call` の操作ID、パス・クエリのキーはAPI仕様と同じ camelCase です。
+`--path NAME=VALUE` / `--query NAME=VALUE` は繰り返し指定できます。
+必須パラメータ、整数・真偽値・列挙値、重複した単一値、未知のキーを検証します。
+`--org` / `--project` または環境変数の既定値も `call` に利用できます。
+
+`operations describe` はリクエストボディの解決済みスキーマをJSONで表示します。
+ボディの検証はJSON構文・Content-Typeまでで、フィールドの妥当性や権限はサーバーが検証します。
+
+## 更新・削除
+
+GET / HEAD / OPTIONS以外のリクエストには **`--yes` が必須**です。
+対話での確認や自動リトライは行いません。
+
+```sh
+cmcli call updateProjectName --org 123 --project 456 \
+  --data '{"name":"New project name"}' --yes
+
+cmcli call updateProjectName --org 123 --project 456 --data @request.json --yes
+cat request.json | cmcli call updateProjectName --org 123 --project 456 --data @- --yes
+```
+
+`--data` はinline JSON、`@FILE`、`@-`（stdin）を受け付けます。
+ボディの上限は8 MiBです。機密データを含む場合はシェル履歴に残るinline形式より
+stdinや適切な権限のファイルを使用してください。再送の安全性はアプリケーション側で判断してください。
+
+## Raw API
+
+同梱仕様にない新しいエンドポイントにも対応できます:
+
+```sh
+cmcli api GET /me
+cmcli api GET /orgs --query q=example --query size=50
+cmcli api PATCH /orgs/123 --data @request.json --yes
+```
+
+パスは設定済みの **v2サーバーを基準**とし、`/me` のように指定します。
+絶対URL、`//host`、フラグメント、`..` 等のdot segmentは拒否します。
+Raw APIは仕様によるパラメータ・ボディの検証を行わず、`--all` も利用できません。
+別オリジンへのリダイレクトはSDKが拒否し、APIキーの漏洩を防止します。
+
+## 出力とダウンロード
+
+- `--output json`（既定）: インデント付きJSON。大きな整数の精度を保持します。
+- `--output table`: 最大8列の簡易テーブル。完全なデータにはJSONを使用してください。
+- `--output raw`: レスポンスのバイト列をそのままstdoutに出力します。
+- `--file PATH`: レスポンスを新規ファイルにストリーミング保存します。
+- `--file -`: レスポンスのバイト列をstdoutに出力します。
+
+PDF・CSV・ZIP等は `--file` または `--output raw` を指定してください。
+`--file` は既存ファイル・シンボリックリンクを上書きしません。
+ファイル権限は `0600`、失敗時には部分ファイルを削除します。
+単一レスポンスのファイル保存は出力フォーマットにかかわらずraw形式です。
+`--all --file` のみ集約JSONを保存します。
+メモリに読み込むJSONは合計32 MiBに制限されます。ストリーミング保存にはこの上限はありません。
+
+stdoutは結果のみ、stderrはエラーのみです。エラーボディは自動出力しません。
+コマンド結果自体にAPIキーや個人情報が含まれる場合があるため、保存先やパイプ先に注意してください。
+
+## 設定
+
+設定の優先順位は **フラグ > 環境変数 > 明示的な設定ファイル > デフォルト**です。
+既定の設定ファイルを暗黙に読み込むことはありません。
+
+| フラグ | 環境変数 | デフォルト |
+|---|---|---|
+| `--base-url` | `CMAPI_BASE_URL` | `https://api.members.classmethod.net/v2` |
+| `--timeout` | `CMAPI_TIMEOUT` | `30s` |
+| `--output` | `CMAPI_OUTPUT` | `json` |
+| `--org` | `CMAPI_ORG_ID` | 未設定 |
+| `--project` | `CMAPI_PROJECT_ID` | 未設定 |
+
+```yaml
+# config.yaml — APIキーを記載しない
+org: "123"
+project: "456"
+timeout: 60s
+output: json
+```
+
+```sh
+cmcli --config config.yaml projects list
+cmcli --config config.yaml config  # APIキーを含まない有効設定を表示
+```
+
+タイムアウトは正の値が必須です。`--base-url` のHTTPはローカルテスト等のために
+利用できますが、実際のAPIキーは必ずHTTPSで送信してください。
+`CMAPI_API_KEY` は設定ファイルによって変更されません。
+
+## 終了コード
+
+| コード | 意味 |
+|---|---|
+| 0 | 成功 |
+| 1 | 通信・サーバー・I/Oエラー等 |
+| 2 | 引数・設定・入力エラー、APIキー未設定、未確認の更新操作 |
+| 3 | HTTP 401 / 403（認証・権限エラー） |
+| 4 | HTTP 404 |
+| 5 | HTTP 429 |
+| 130 | キャンセル・割り込み |
+
+Ctrl-C / SIGTERMでリクエストのcontextをキャンセルします。
+
+## 開発
+
+```sh
+make test             # mock HTTP serverによるテスト（race detector付き）
+make vet
+make generate         # pinned SDKのOpenAPIからcatalogを再生成
+make build
+cmcli completion bash # bash / zsh / fish / powershell
+```
+
+依存ライブラリを更新して仕様を追従する場合は、`GOPRIVATE` とGit認証を設定した上で
+`go get github.com/digglife/go-cmapi@<commit-or-tag>`、`go generate ./...` を実行し、
+catalogの差分とテスト結果を確認してください。生成はGoだけで実行でき、同梱catalogの
+実行時利用にはGitHub・Swaggerへの接続は不要です。
+
+CMAPIには後方互換性のない変更・廃止があり、個別の変更通知はありません。
+同梱仕様はスナップショットです。最新仕様は
+<https://api.members.classmethod.net/v2/swagger-ui/index.html> で確認してください。
+admin APIやOAuth専用の操作をAPIキーで使えるようにするものではありません。
+提供元は利用方法・お客様の実装レビュー等のサポートを提供していません。
