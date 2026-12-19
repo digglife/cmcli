@@ -209,8 +209,9 @@ cmcli --config config.yaml projects list
 cmcli --config config.yaml config  # APIキーを含まない有効設定を表示
 ```
 
-タイムアウトは正の値が必須です。`--base-url` のHTTPはローカルテスト等のために
-利用できますが、実際のAPIキーは必ずHTTPSで送信してください。
+タイムアウトは正の値が必須です。`--base-url` のHTTPはループバック（`localhost` / `127.0.0.1` / `::1`）の
+ローカルテストサーバーにのみ許可され、それ以外のホストへはAPIキーの平文送信を
+防ぐためエラーになります。実際のAPIキーは必ずHTTPSで送信してください。
 `CMAPI_API_KEY` は設定ファイルによって変更されません。
 
 ## 終了コード

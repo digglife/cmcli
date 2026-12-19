@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -160,13 +162,42 @@ func (a *app) client() (*cmapi.Client, error) {
 	if format != "json" && format != "table" && format != "raw" {
 		return nil, usagef("output must be json, table, or raw")
 	}
+	baseURL := a.config.GetString("base-url")
+	if err := validateBaseURL(baseURL); err != nil {
+		return nil, err
+	}
 	key := os.Getenv("CMAPI_API_KEY")
 	if strings.TrimSpace(key) == "" {
 		return nil, usagef("set CMAPI_API_KEY to your Members API key")
 	}
-	client, err := cmapi.NewClient(key, cmapi.WithBaseURL(a.config.GetString("base-url")), cmapi.WithHTTPClient(&http.Client{Timeout: timeout}), cmapi.WithUserAgent("cmcli/"+a.version))
+	client, err := cmapi.NewClient(key, cmapi.WithBaseURL(baseURL), cmapi.WithHTTPClient(&http.Client{Timeout: timeout}), cmapi.WithUserAgent("cmcli/"+a.version))
 	if err != nil {
 		return nil, usagef("%v", err)
 	}
 	return client, nil
+}
+
+// validateBaseURL refuses to send the API key over plaintext HTTP to a
+// non-loopback host. A base URL can come from a flag, environment, or a
+// config file, so a stray or planted http:// value must not silently leak
+// the key. Local test servers (loopback) remain usable over HTTP.
+func validateBaseURL(raw string) error {
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Host == "" {
+		return usagef("invalid base-url %q", raw)
+	}
+	if parsed.Scheme == "https" {
+		return nil
+	}
+	if parsed.Scheme != "http" {
+		return usagef("base-url must use https (http is allowed only for loopback test servers)")
+	}
+	host := parsed.Hostname()
+	if host == "localhost" {
+		return nil
+	}
+	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+		return nil
+	}
+	return usagef("refusing to send the API key over http to non-loopback host %q; use https", host)
 }

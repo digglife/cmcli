@@ -107,3 +107,23 @@ func TestMalformedJSONAndConfig(t *testing.T) {
 		t.Fatalf("catalog filtering failed: %d %q %q", code, out, errOut)
 	}
 }
+
+func TestBaseURLPlaintextHTTP(t *testing.T) {
+	environment(t, "mock-key")
+	for _, base := range []string{"http://example.com/v2", "http://192.168.1.10:8080/v2", "ftp://example.com/v2"} {
+		code, out, errOut := invoke(t, []string{"--base-url", base, "me"}, "")
+		if code != 2 || out != "" || errOut == "" {
+			t.Fatalf("plaintext base-url accepted: %s -> %d %q %q", base, code, out, errOut)
+		}
+	}
+	// Loopback HTTP (httptest) keeps working; covered by every mock test,
+	// asserted explicitly here for localhost naming.
+	base := mock(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"userId":"local"}`)
+	})
+	code, out, errOut := invoke(t, []string{"--base-url", strings.Replace(base, "127.0.0.1", "localhost", 1), "me"}, "")
+	if code != 0 || !strings.Contains(out, "local") || errOut != "" {
+		t.Fatalf("loopback http rejected: %d %q %q", code, out, errOut)
+	}
+}
