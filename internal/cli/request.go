@@ -253,6 +253,11 @@ func (a *app) allPages(cmd *cobra.Command, client *cmapi.Client, target *url.URL
 		if err != nil || total < 0 {
 			return fmt.Errorf("invalid totalPages")
 		}
+		// Fail fast: totalPages is known from the first response, so do not
+		// fetch up to --max-pages pages only to discard everything.
+		if remaining := total - page + 1; remaining > maxPages-fetched {
+			return fmt.Errorf("pagination needs %d more pages, exceeding --max-pages=%d; no output written", remaining, maxPages)
+		}
 		content = append(content, items...)
 		fetched++
 		if page >= total {
