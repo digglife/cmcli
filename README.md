@@ -9,24 +9,39 @@ Go **1.26 以上**が必要です。
 
 ## インストール
 
-`cmcli` はプライベートリポジトリ、依存ライブラリ `cmapi-go` は公開リポジトリです。
-`cmcli` へのアクセス権とGitHubのGit認証が必要です。
-SSHキーまたは `gh auth setup-git` 等で認証を設定してください。
-トークンをGit URLに埋め込まないでください。
+`cmcli` と依存ライブラリ `cmapi-go` は公開リポジトリです。
+インストールにGitHubの認証や `GOPRIVATE` の設定は不要です。
+
+### リリースバイナリ（Goのインストール不要）
+
+[GitHub Releases](https://github.com/digglife/cmcli/releases) から対応するアーカイブと
+`checksums.txt` を取得してください。Linux・macOSは `.tar.gz`、Windowsは `.zip` です。
+各OSで amd64 / arm64 を提供し、アーカイブ内に `cmcli`（Windowsは `cmcli.exe`）を含みます。
+タグを公開するまではリリースアセットは作成されません。
 
 ```sh
-GOPRIVATE='github.com/digglife/cmcli' go install github.com/digglife/cmcli/cmd/cmcli@main
+# ダウンロードしたファイルをSHA-256で検証（Linuxの例）
+sha256sum --ignore-missing -c checksums.txt
+# macOSでは対象アーカイブの shasum -a 256 の出力を checksums.txt と照合
 ```
 
-既存の `GOPRIVATE` がある場合は上書きせず対象パターンを追加してください。
+検証後にアーカイブを展開し、バイナリをPATHの通ったディレクトリへ配置してください。
+バイナリのOSコード署名・公証は行っていません。
+
+### Goからインストール
+
+```sh
+go install github.com/digglife/cmcli/cmd/cmcli@main
+```
+
 `cmcli` は `$GOBIN` または `$(go env GOPATH)/bin` にインストールされます。
 
 ソースからのビルド:
 
 ```sh
-git clone git@github.com:digglife/cmcli.git
+git clone https://github.com/digglife/cmcli.git
 cd cmcli
-GOPRIVATE='github.com/digglife/cmcli' make build
+make build
 ./bin/cmcli --help
 ```
 
@@ -225,6 +240,33 @@ cmcli completion bash # bash / zsh / fish / powershell
 `go get github.com/digglife/cmapi-go@<commit-or-tag>`、`go generate ./...` を実行し、
 catalogの差分とテスト結果を確認してください。生成はGoだけで実行でき、同梱catalogの
 実行時利用にはGitHub・Swaggerへの接続は不要です。
+
+## リリース
+
+`v` から始まるSemVerタグをpushするとRelease workflowを実行します。
+同じタグのコミットに対して既存CI（Go 1.26.0 / 1.27.x、lint、生成差分、脆弱性検査）を
+すべて実行し、成功した場合のみGoReleaserで6種類のバイナリをGitHub Releaseへ公開します。
+
+```sh
+# 公開するコミットを確認した上で実行（初回リリースの例）
+git tag -a v0.1.0 -m 'cmcli v0.1.0'
+git push origin v0.1.0
+```
+
+アセット名は `cmcli_<version>_<os>_<arch>.tar.gz`（Windowsは `.zip`）です。
+SHA-256の `checksums.txt` と変更履歴を含み、`cmcli --version` にリリースバージョンを埋め込みます。
+`v0.1.0-rc.1` 等はGitHubのprereleaseとして公開します。
+公開権限はタグ用workflowのpublish jobだけに限定し、標準の `GITHUB_TOKEN` を利用します。
+追加のアクセストークンやシークレットは不要で、Pull Requestからリリースは公開しません。
+
+ローカルで公開せずに検証する場合（GoReleaser v2.20.6）:
+
+```sh
+goreleaser check
+goreleaser release --snapshot --clean --skip=publish,validate
+```
+
+出力は `dist/` に作成されます。タグ・GitHub Releaseは自動作成せず、実際の公開はタグpushで行います。
 
 ## GitHub Actions
 
