@@ -97,7 +97,7 @@ func New(version string) (*cobra.Command, error) {
 	flags := root.PersistentFlags()
 	flags.String("config", "", "optional YAML/JSON/TOML config file (no API keys)")
 	flags.String("base-url", cmapi.DefaultBaseURL, "CMAPI server URL (CMAPI_BASE_URL)")
-	flags.Duration("timeout", 30*time.Second, "request timeout (CMAPI_TIMEOUT)")
+	flags.Duration("timeout", 30*time.Second, "request timeout; for downloads it bounds connection and response headers, not body transfer (CMAPI_TIMEOUT)")
 	flags.String("output", "json", "output format: json, table, raw (CMAPI_OUTPUT)")
 	flags.String("org", "", "default organization ID (CMAPI_ORG_ID)")
 	flags.String("project", "", "default project ID (CMAPI_PROJECT_ID)")
@@ -153,7 +153,12 @@ func exactArgs(n int) cobra.PositionalArgs {
 	}
 }
 
-func (a *app) client() (*cmapi.Client, error) {
+// client builds the SDK client. For streaming downloads (--file or
+// --output raw) the timeout bounds connecting and waiting for response
+// headers, not the body transfer: http.Client.Timeout would kill large
+// PDF/ZIP downloads mid-stream. Body transfer is bounded by the request
+// context (Ctrl-C). Other requests keep a total timeout.
+func (a *app) client(streaming bool) (*cmapi.Client, error) {
 	timeout := a.config.GetDuration("timeout")
 	if timeout <= 0 {
 		return nil, usagef("timeout must be positive")
@@ -170,7 +175,15 @@ func (a *app) client() (*cmapi.Client, error) {
 	if strings.TrimSpace(key) == "" {
 		return nil, usagef("set CMAPI_API_KEY to your Members API key")
 	}
-	client, err := cmapi.NewClient(key, cmapi.WithBaseURL(baseURL), cmapi.WithHTTPClient(&http.Client{Timeout: timeout}), cmapi.WithUserAgent("cmcli/"+a.version))
+	httpClient := &http.Client{Timeout: timeout}
+	if streaming {
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		transport.DialContext = (&net.Dialer{Timeout: timeout}).DialContext
+		transport.TLSHandshakeTimeout = timeout
+		transport.ResponseHeaderTimeout = timeout
+		httpClient = &http.Client{Transport: transport}
+	}
+	client, err := cmapi.NewClient(key, cmapi.WithBaseURL(baseURL), cmapi.WithHTTPClient(httpClient), cmapi.WithUserAgent("cmcli/"+a.version))
 	if err != nil {
 		return nil, usagef("%v", err)
 	}

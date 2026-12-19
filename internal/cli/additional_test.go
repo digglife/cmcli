@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestRequestBodyFilesAndContentTypes(t *testing.T) {
@@ -125,5 +126,36 @@ func TestBaseURLPlaintextHTTP(t *testing.T) {
 	code, out, errOut := invoke(t, []string{"--base-url", strings.Replace(base, "127.0.0.1", "localhost", 1), "me"}, "")
 	if code != 0 || !strings.Contains(out, "local") || errOut != "" {
 		t.Fatalf("loopback http rejected: %d %q %q", code, out, errOut)
+	}
+}
+
+func TestDownloadTimeoutDoesNotKillBodyTransfer(t *testing.T) {
+	base := mock(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/pdf")
+		fmt.Fprint(w, "first-")
+		w.(http.Flusher).Flush()
+		time.Sleep(300 * time.Millisecond)
+		fmt.Fprint(w, "second")
+	})
+	file := filepath.Join(t.TempDir(), "slow.pdf")
+	code, out, errOut := invoke(t, []string{"--base-url", base, "--timeout", "100ms", "api", "GET", "/download", "--file", file}, "")
+	if code != 0 || out != "" || errOut != "" {
+		t.Fatalf("slow download killed by timeout: %d %q %q", code, out, errOut)
+	}
+	data, err := os.ReadFile(file)
+	if err != nil || string(data) != "first-second" {
+		t.Fatalf("corrupt slow download: %q %v", data, err)
+	}
+	// JSON responses keep the total timeout, including the body.
+	slowJSON := mock(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"userId":`)
+		w.(http.Flusher).Flush()
+		time.Sleep(300 * time.Millisecond)
+		fmt.Fprint(w, `"late"}`)
+	})
+	code, out, errOut = invoke(t, []string{"--base-url", slowJSON, "--timeout", "100ms", "me"}, "")
+	if code != 1 || out != "" || !strings.Contains(errOut, "deadline exceeded") {
+		t.Fatalf("JSON total timeout lost: %d %q %q", code, out, errOut)
 	}
 }

@@ -209,7 +209,10 @@ cmcli --config config.yaml projects list
 cmcli --config config.yaml config  # APIキーを含まない有効設定を表示
 ```
 
-タイムアウトは正の値が必須です。`--base-url` のHTTPはループバック（`localhost` / `127.0.0.1` / `::1`）の
+タイムアウトは正の値が必須です。JSON・テーブル出力ではリクエスト全体に適用されます。
+`--file` / `--output raw` のストリーミング保存では、接続とレスポンスヘッダー受信までの
+上限となり、ボディ転送自体は制限しません（大きなPDF・ZIPが途中で切れないため）。
+転送の中断はCtrl-Cで行ってください。`--base-url` のHTTPはループバック（`localhost` / `127.0.0.1` / `::1`）の
 ローカルテストサーバーにのみ許可され、それ以外のホストへはAPIキーの平文送信を
 防ぐためエラーになります。実際のAPIキーは必ずHTTPSで送信してください。
 `CMAPI_API_KEY` は設定ファイルによって変更されません。
@@ -286,3 +289,7 @@ CMAPIには後方互換性のない変更・廃止があり、個別の変更通
 <https://api.members.classmethod.net/v2/swagger-ui/index.html> で確認してください。
 admin APIやOAuth専用の操作をAPIキーで使えるようにするものではありません。
 提供元は利用方法・お客様の実装レビュー等のサポートを提供していません。
+
+## ライセンス
+
+[MIT License](LICENSE) です。
