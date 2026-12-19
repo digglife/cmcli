@@ -19,7 +19,7 @@ func main() {
 }
 
 func generate() error {
-	output, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/digglife/go-cmapi").Output()
+	output, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/digglife/cmapi-go").Output()
 	if err != nil {
 		return fmt.Errorf("locate pinned SDK: %w", err)
 	}

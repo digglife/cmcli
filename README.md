@@ -1,19 +1,19 @@
 # cmcli
 
 Classmethod Members API (CMAPI v2) の CLI です。
-[go-cmapi](https://github.com/digglife/go-cmapi) を使用し、同梱仕様の
+[cmapi-go](https://github.com/digglife/cmapi-go) を使用し、同梱仕様の
 **regular API 全188操作**にアクセスできます。公式ツールではありません。
 Go **1.24 以上**が必要です。
 
 ## インストール
 
-`cmcli` と依存ライブラリ `go-cmapi` は両方プライベートリポジトリです。
-両リポジトリへのアクセス権とGitHubのGit認証が必要です。
+`cmcli` はプライベートリポジトリ、依存ライブラリ `cmapi-go` は公開リポジトリです。
+`cmcli` へのアクセス権とGitHubのGit認証が必要です。
 SSHキーまたは `gh auth setup-git` 等で認証を設定してください。
 トークンをGit URLに埋め込まないでください。
 
 ```sh
-GOPRIVATE='github.com/digglife/*' go install github.com/digglife/cmcli/cmd/cmcli@main
+GOPRIVATE='github.com/digglife/cmcli' go install github.com/digglife/cmcli/cmd/cmcli@main
 ```
 
 既存の `GOPRIVATE` がある場合は上書きせず対象パターンを追加してください。
@@ -24,7 +24,7 @@ GOPRIVATE='github.com/digglife/*' go install github.com/digglife/cmcli/cmd/cmcli
 ```sh
 git clone git@github.com:digglife/cmcli.git
 cd cmcli
-GOPRIVATE='github.com/digglife/*' make build
+GOPRIVATE='github.com/digglife/cmcli' make build
 ./bin/cmcli --help
 ```
 
@@ -219,8 +219,8 @@ make build
 cmcli completion bash # bash / zsh / fish / powershell
 ```
 
-依存ライブラリを更新して仕様を追従する場合は、`GOPRIVATE` とGit認証を設定した上で
-`go get github.com/digglife/go-cmapi@<commit-or-tag>`、`go generate ./...` を実行し、
+公開されている依存ライブラリを更新して仕様を追従する場合は、
+`go get github.com/digglife/cmapi-go@<commit-or-tag>`、`go generate ./...` を実行し、
 catalogの差分とテスト結果を確認してください。生成はGoだけで実行でき、同梱catalogの
 実行時利用にはGitHub・Swaggerへの接続は不要です。
 

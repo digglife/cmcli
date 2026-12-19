@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/digglife/cmapi-go"
 	"github.com/digglife/cmcli/internal/catalog"
-	"github.com/digglife/go-cmapi"
 	"github.com/spf13/cobra"
 )
 
@@ -196,7 +196,7 @@ func readLimited(reader io.Reader, limit int) ([]byte, error) {
 	return data, nil
 }
 
-func (a *app) allPages(cmd *cobra.Command, client *cmpapi.Client, target *url.URL, maxPages int, file string) error {
+func (a *app) allPages(cmd *cobra.Command, client *cmapi.Client, target *url.URL, maxPages int, file string) error {
 	values := target.Query()
 	page := 1
 	if value := values.Get("page"); value != "" {

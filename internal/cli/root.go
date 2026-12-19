@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/digglife/cmapi-go"
 	"github.com/digglife/cmcli/internal/catalog"
-	"github.com/digglife/go-cmapi"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -35,7 +35,7 @@ func ExitCode(err error) int {
 	if errors.As(err, &usage) {
 		return 2
 	}
-	var apiErr *cmpapi.HTTPError
+	var apiErr *cmapi.HTTPError
 	if errors.As(err, &apiErr) {
 		switch apiErr.StatusCode {
 		case 401, 403:
@@ -94,7 +94,7 @@ func New(version string) (*cobra.Command, error) {
 	}
 	flags := root.PersistentFlags()
 	flags.String("config", "", "optional YAML/JSON/TOML config file (no API keys)")
-	flags.String("base-url", cmpapi.DefaultBaseURL, "CMAPI server URL (CMAPI_BASE_URL)")
+	flags.String("base-url", cmapi.DefaultBaseURL, "CMAPI server URL (CMAPI_BASE_URL)")
 	flags.Duration("timeout", 30*time.Second, "request timeout (CMAPI_TIMEOUT)")
 	flags.String("output", "json", "output format: json, table, raw (CMAPI_OUTPUT)")
 	flags.String("org", "", "default organization ID (CMAPI_ORG_ID)")
@@ -151,7 +151,7 @@ func exactArgs(n int) cobra.PositionalArgs {
 	}
 }
 
-func (a *app) client() (*cmpapi.Client, error) {
+func (a *app) client() (*cmapi.Client, error) {
 	timeout := a.config.GetDuration("timeout")
 	if timeout <= 0 {
 		return nil, usagef("timeout must be positive")
@@ -164,7 +164,7 @@ func (a *app) client() (*cmpapi.Client, error) {
 	if strings.TrimSpace(key) == "" {
 		return nil, usagef("set CMAPI_API_KEY to your Members API key")
 	}
-	client, err := cmpapi.NewClient(key, cmpapi.WithBaseURL(a.config.GetString("base-url")), cmpapi.WithHTTPClient(&http.Client{Timeout: timeout}), cmpapi.WithUserAgent("cmcli/"+a.version))
+	client, err := cmapi.NewClient(key, cmapi.WithBaseURL(a.config.GetString("base-url")), cmapi.WithHTTPClient(&http.Client{Timeout: timeout}), cmapi.WithUserAgent("cmcli/"+a.version))
 	if err != nil {
 		return nil, usagef("%v", err)
 	}

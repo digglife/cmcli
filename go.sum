@@ -6,8 +6,8 @@ github.com/cpuguy83/go-md2man/v2 v2.0.6/go.mod h1:oOW0eioCTA6cOiMLiUPZOpcVxMig6N
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
-github.com/digglife/go-cmapi v0.0.0-20261218200753-f6c715053b15 h1:kXK9wtKIY9dlNtqwpN8LtCmMv3uDQPr3NLwj3BA1sO4=
-github.com/digglife/go-cmapi v0.0.0-20261218200753-f6c715053b15/go.mod h1:xVhuhEdvPaAMYjzTJ13JtFafxlYiv4JdPKWZk3qAaEo=
+github.com/digglife/cmapi-go v0.0.0-20261219042436-ff42c633ba6b h1:hBethqseevq4viVqpmBCw9ZyhpjYV+mSbFKHjcX5hEw=
+github.com/digglife/cmapi-go v0.0.0-20261219042436-ff42c633ba6b/go.mod h1:A5DGCe6WldciL/x3JBWzsdEgamP6XIq0stTWfSvxJwY=
 github.com/frankban/quicktest v1.14.6 h1:7Xjx+VpznH+oBnejlPUj8oUpdxnVs4f8XU8WnHkI4W8=
 github.com/frankban/quicktest v1.14.6/go.mod h1:4ptaffx2x8+WTWXmUCuVU6aPUX1/Mz7zb5vbUoiM6w0=
 github.com/fsnotify/fsnotify v1.9.0 h1:2Ml+OJNzbYCTzsxtv8vKSFD9PbJjmhYF14k/jKC7S9k=
