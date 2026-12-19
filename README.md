@@ -32,7 +32,7 @@ sha256sum --ignore-missing -c checksums.txt
 ### Goからインストール
 
 ```sh
-go install github.com/digglife/cmcli/cmd/cmcli@main
+go install github.com/digglife/cmcli/cmd/cmcli@latest
 ```
 
 `cmcli` は `$GOBIN` または `$(go env GOPATH)/bin` にインストールされます。
