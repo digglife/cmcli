@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -105,5 +106,18 @@ func TestMalformedJSONAndConfig(t *testing.T) {
 	code, out, errOut = invoke(t, []string{"operations", "list", "--method", "DELETE", "--output", "table"}, "")
 	if code != 0 || !strings.Contains(out, "deleteApiKey") || strings.Contains(out, "getMe") {
 		t.Fatalf("catalog filtering failed: %d %q %q", code, out, errOut)
+	}
+}
+
+func TestOutputFileParentPreflight(t *testing.T) {
+	var calls atomic.Int32
+	base := mock(t, func(w http.ResponseWriter, r *http.Request) { calls.Add(1); w.WriteHeader(204) })
+	missing := filepath.Join(t.TempDir(), "no-such-dir", "out.json")
+	code, out, errOut := invoke(t, []string{"--base-url", base, "api", "POST", "/future", "--yes", "--data", "{}", "--file", missing}, "")
+	if code != 2 || out != "" || !strings.Contains(errOut, "output directory") {
+		t.Fatalf("missing output directory not preflighted: %d %q %q", code, out, errOut)
+	}
+	if calls.Load() != 0 {
+		t.Fatalf("request sent despite unusable output path: %d calls", calls.Load())
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -54,6 +55,17 @@ func (a *app) request(cmd *cobra.Command, method, path string, query url.Values,
 			return usagef("output file already exists")
 		} else if !errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("inspect output file: %w", err)
+		}
+		// Preflight the parent directory before sending the request. For a
+		// write operation, discovering an unwritable output path only after
+		// the server has applied the change would lose the response.
+		parent := filepath.Dir(file)
+		info, err := os.Stat(parent)
+		if err != nil {
+			return usagef("output directory %q is not usable: %v", parent, err)
+		}
+		if !info.IsDir() {
+			return usagef("output directory %q is not a directory", parent)
 		}
 	}
 	client, err := a.client()
