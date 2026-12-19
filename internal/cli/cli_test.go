@@ -333,7 +333,7 @@ func TestRedirectProtection(t *testing.T) {
 	var leaked atomic.Bool
 	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { leaked.Store(true) }))
 	defer target.Close()
-	base := mock(t, func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, target.URL, 302) })
+	base := mock(t, func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, target.URL, http.StatusFound) })
 	code, out, errOut := invoke(t, []string{"--base-url", base, "me"}, "")
 	if code != 1 || out != "" || leaked.Load() || !strings.Contains(errOut, "cross-origin") {
 		t.Fatalf("unsafe redirect: %d %q %q", code, out, errOut)

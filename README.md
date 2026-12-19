@@ -1,5 +1,7 @@
 # cmcli
 
+[![CI](https://github.com/digglife/cmcli/actions/workflows/ci.yml/badge.svg)](https://github.com/digglife/cmcli/actions/workflows/ci.yml)
+
 Classmethod Members API (CMAPI v2) の CLI です。
 [cmapi-go](https://github.com/digglife/cmapi-go) を使用し、同梱仕様の
 **regular API 全188操作**にアクセスできます。公式ツールではありません。
@@ -223,6 +225,17 @@ cmcli completion bash # bash / zsh / fish / powershell
 `go get github.com/digglife/cmapi-go@<commit-or-tag>`、`go generate ./...` を実行し、
 catalogの差分とテスト結果を確認してください。生成はGoだけで実行でき、同梱catalogの
 実行時利用にはGitHub・Swaggerへの接続は不要です。
+
+## GitHub Actions
+
+push（`main`）、Pull Request、手動実行、週次スケジュールでCIを実行します。
+Go 1.26.0（最低対応バージョン）と最新のGo 1.27.xでCLIビルド・race test・
+シャッフル実行・モジュール整合性・オフラインのCLI smoke testを検証します。
+カバレッジは14日間保存します。最新のGo 1.27.xで `go vet`、golangci-lint、
+catalogの再生成差分、govulncheckも確認します。脆弱性検査には最新パッチを使用します。
+GitHub ActionsはコミットSHAで固定し、DependabotがGo依存とActionsの更新を週次で提案します。
+SDKは公開されているため追加のリポジトリアクセス用シークレットは不要です。
+実際のAPIキー・Swagger認証情報は使用せず、CMAPIへのビジネスリクエストは送信しません。
 
 CMAPIには後方互換性のない変更・廃止があり、個別の変更通知はありません。
 同梱仕様はスナップショットです。最新仕様は

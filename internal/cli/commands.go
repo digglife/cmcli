@@ -248,12 +248,13 @@ func (a *app) prepare(cmd *cobra.Command, op catalog.Operation, pathEntries []st
 	path := op.Path
 	for _, p := range op.Parameters {
 		values := query
-		if p.In == "path" {
+		switch p.In {
+		case "path":
 			values = pathValues
 			allowedPath[p.Name] = true
-		} else if p.In == "query" {
+		case "query":
 			allowedQuery[p.Name] = true
-		} else {
+		default:
 			continue
 		}
 		flag := parameterFlag(p)

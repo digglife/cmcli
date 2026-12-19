@@ -61,7 +61,7 @@ func TestPaginationMetadata(t *testing.T) {
 func TestSameOriginRedirect(t *testing.T) {
 	base := mock(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/v2/me" {
-			http.Redirect(w, r, "/v2/redirected", 308)
+			http.Redirect(w, r, "/v2/redirected", http.StatusPermanentRedirect)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")

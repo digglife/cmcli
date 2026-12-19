@@ -1,0 +1,27 @@
+version: "2"
+
+run:
+  go: '1.26'
+  timeout: 5m
+  tests: true
+
+linters:
+  # Establish correctness checks without imposing unrelated style rewrites.
+  default: none
+  enable:
+    - govet
+    - staticcheck
+    - ineffassign
+    - unused
+    - nilerr
+    - nolintlint
+  settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+  exclusions:
+    generated: strict
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
