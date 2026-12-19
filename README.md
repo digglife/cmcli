@@ -3,7 +3,7 @@
 Classmethod Members API (CMAPI v2) の CLI です。
 [cmapi-go](https://github.com/digglife/cmapi-go) を使用し、同梱仕様の
 **regular API 全188操作**にアクセスできます。公式ツールではありません。
-Go **1.24 以上**が必要です。
+Go **1.26 以上**が必要です。
 
 ## インストール
 

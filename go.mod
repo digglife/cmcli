@@ -1,9 +1,9 @@
 module github.com/digglife/cmcli
 
-go 1.24.0
+go 1.26.0
 
 require (
-	github.com/digglife/cmapi-go v0.0.0-20261219042436-ff42c633ba6b
+	github.com/digglife/cmapi-go v0.0.0-20261219042722-621cdde1d7ab
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/viper v1.21.0
 )
