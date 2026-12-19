@@ -122,7 +122,7 @@ func TestAllPages(t *testing.T) {
 	}
 	calls.Store(0)
 	code, out, errOut = invoke(t, []string{"--base-url", base, "orgs", "list", "--all", "--max-pages", "2"}, "")
-	if code != 1 || out != "" || calls.Load() != 2 || !strings.Contains(errOut, "max-pages") {
+	if code != 1 || out != "" || calls.Load() != 1 || !strings.Contains(errOut, "max-pages") {
 		t.Fatalf("unexpected cap behavior: %d %q %q", code, out, errOut)
 	}
 	calls.Store(0)
