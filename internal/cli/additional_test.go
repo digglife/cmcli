@@ -1,12 +1,16 @@
 package cli_test
 
 import (
+	"bytes"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
+
+	"github.com/digglife/cmcli/internal/cli"
 )
 
 func TestRequestBodyFilesAndContentTypes(t *testing.T) {
@@ -105,5 +109,20 @@ func TestMalformedJSONAndConfig(t *testing.T) {
 	code, out, errOut = invoke(t, []string{"operations", "list", "--method", "DELETE", "--output", "table"}, "")
 	if code != 0 || !strings.Contains(out, "deleteApiKey") || strings.Contains(out, "getMe") {
 		t.Fatalf("catalog filtering failed: %d %q %q", code, out, errOut)
+	}
+}
+
+type brokenPipeWriter struct{}
+
+func (brokenPipeWriter) Write([]byte) (int, error) {
+	return 0, fmt.Errorf("write stdout: %w", syscall.EPIPE)
+}
+
+func TestBrokenPipeExitsQuietly(t *testing.T) {
+	environment(t, "")
+	var errOut bytes.Buffer
+	code := cli.Execute(t.Context(), []string{"operations", "list"}, strings.NewReader(""), brokenPipeWriter{}, &errOut, "test")
+	if code != 0 || errOut.Len() != 0 {
+		t.Fatalf("broken pipe not quiet: code=%d err=%q", code, errOut.String())
 	}
 }

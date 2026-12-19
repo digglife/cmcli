@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/digglife/cmapi-go"
@@ -58,6 +59,12 @@ func Execute(ctx context.Context, args []string, in io.Reader, out, errOut io.Wr
 		root.SetOut(out)
 		root.SetErr(errOut)
 		err = root.ExecuteContext(ctx)
+	}
+	if errors.Is(err, syscall.EPIPE) {
+		// Downstream closed the pipe (e.g. `cmcli orgs list | head`).
+		// That is normal Unix filter behavior, not a CLI failure: exit
+		// quietly instead of printing a write error to stderr.
+		return 0
 	}
 	if err != nil && strings.HasPrefix(err.Error(), "unknown command ") {
 		err = usagef("%v", err)
