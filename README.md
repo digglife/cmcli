@@ -29,6 +29,12 @@ sha256sum --ignore-missing -c checksums.txt
 検証後にアーカイブを展開し、バイナリをPATHの通ったディレクトリへ配置してください。
 バイナリのOSコード署名・公証は行っていません。
 
+### Homebrew（macOS / Linux）
+
+```sh
+brew install digglife/tap/cmcli
+```
+
 ### Goからインストール
 
 ```sh
