@@ -56,7 +56,8 @@ func (a *app) request(cmd *cobra.Command, method, path string, query url.Values,
 			return fmt.Errorf("inspect output file: %w", err)
 		}
 	}
-	client, err := a.client()
+	streaming := !all && (file != "" || a.config.GetString("output") == "raw")
+	client, err := a.client(streaming)
 	if err != nil {
 		return err
 	}

@@ -209,7 +209,10 @@ cmcli --config config.yaml projects list
 cmcli --config config.yaml config  # APIキーを含まない有効設定を表示
 ```
 
-タイムアウトは正の値が必須です。`--base-url` のHTTPはローカルテスト等のために
+タイムアウトは正の値が必須です。JSON・テーブル出力ではリクエスト全体に適用されます。
+`--file` / `--output raw` のストリーミング保存では、接続とレスポンスヘッダー受信までの
+上限となり、ボディ転送自体は制限しません（大きなPDF・ZIPが途中で切れないため）。
+転送の中断はCtrl-Cで行ってください。`--base-url` のHTTPはローカルテスト等のために
 利用できますが、実際のAPIキーは必ずHTTPSで送信してください。
 `CMAPI_API_KEY` は設定ファイルによって変更されません。
 
