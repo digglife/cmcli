@@ -1,6 +1,7 @@
 # cmcli
 
 [![CI](https://github.com/digglife/cmcli/actions/workflows/ci.yml/badge.svg)](https://github.com/digglife/cmcli/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/digglife/cmcli)](https://github.com/digglife/cmcli/releases/latest)
 
 Classmethod Members API (CMAPI v2) の CLI です。
 [cmapi-go](https://github.com/digglife/cmapi-go) を使用し、同梱仕様の
