@@ -285,3 +285,7 @@ CMAPIには後方互換性のない変更・廃止があり、個別の変更通
 <https://api.members.classmethod.net/v2/swagger-ui/index.html> で確認してください。
 admin APIやOAuth専用の操作をAPIキーで使えるようにするものではありません。
 提供元は利用方法・お客様の実装レビュー等のサポートを提供していません。
+
+## ライセンス
+
+[MIT License](LICENSE) です。
